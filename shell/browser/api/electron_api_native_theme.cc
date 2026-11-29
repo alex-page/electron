@@ -20,6 +20,12 @@
 #include "v8/include/cppgc/persistent.h"
 #include "v8/include/v8-cppgc.h"
 
+#if BUILDFLAG(IS_LINUX)
+#include "ui/color/system_theme.h"
+#include "ui/linux/linux_ui.h"
+#include "ui/linux/linux_ui_factory.h"
+#endif
+
 namespace electron::api {
 
 gin::WrapperInfo NativeTheme::kWrapperInfo =
@@ -95,6 +101,31 @@ NativeTheme::ThemeSource NativeTheme::GetThemeSource() const {
   return theme_source_;
 }
 
+#if BUILDFLAG(IS_LINUX)
+void NativeTheme::SetToolkitThemeSource(ThemeSource source) {
+  toolkit_theme_source_ = source;
+  std::optional<bool> prefer_dark;
+  switch (source) {
+    case ThemeSource::kForcedDark:
+      prefer_dark = true;
+      break;
+    case ThemeSource::kForcedLight:
+      prefer_dark = false;
+      break;
+    case ThemeSource::kSystem:
+      break;
+  }
+  // Keep the override separate from the preference supplied by the portal.
+  // Qt does not implement a native widget color-scheme override.
+  if (auto* gtk_theme = ui::GetLinuxUiTheme(ui::SystemTheme::kGtk))
+    gtk_theme->SetDarkThemeOverride(prefer_dark);
+}
+
+NativeTheme::ThemeSource NativeTheme::GetToolkitThemeSource() const {
+  return toolkit_theme_source_;
+}
+#endif
+
 bool NativeTheme::ShouldUseDarkColors() {
   return ui_theme_->preferred_color_scheme() ==
          ui::NativeTheme::PreferredColorScheme::kDark;
@@ -160,6 +191,10 @@ gin::ObjectTemplateBuilder NativeTheme::GetObjectTemplateBuilder(
       .SetProperty("shouldUseDarkColors", &NativeTheme::ShouldUseDarkColors)
       .SetProperty("themeSource", &NativeTheme::GetThemeSource,
                    &NativeTheme::SetThemeSource)
+#if BUILDFLAG(IS_LINUX)
+      .SetProperty("toolkitThemeSource", &NativeTheme::GetToolkitThemeSource,
+                   &NativeTheme::SetToolkitThemeSource)
+#endif
       .SetProperty("shouldUseHighContrastColors",
                    &NativeTheme::ShouldUseHighContrastColors)
       .SetProperty("shouldUseDarkColorsForSystemIntegratedUI",

@@ -58,6 +58,34 @@ where the user has three options.
 
 Your application should then always use `shouldUseDarkColors` to determine what CSS to apply.
 
+### `nativeTheme.toolkitThemeSource` _Linux_
+
+A `string` property that can be `system`, `light` or `dark`. It chooses whether the
+GTK toolkit draws Electron's native UI in its light or dark variant: the menu bar,
+menus, context menus and GTK dialogs. It does not change Qt widgets or dialogs
+provided by desktop portals. The variant comes from the theme the user picked, so
+`dark` requests that theme's dark variant. Themes without the requested variant
+may not change appearance.
+
+When the settings portal supplies a color scheme preference, this property does
+not change `shouldUseDarkColors` or the
+[`prefers-color-scheme`](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme)
+CSS query, so an app can match its native UI to its own chrome without changing
+the color scheme of its pages.
+
+By default `toolkitThemeSource` is `system`: GTK follows its settings and any
+color scheme preference supplied by the settings portal. Setting it back to
+`system` restores the latest system preference, including changes received
+while an override was active.
+
+Windows that already exist keep the title bar variant they were created with;
+the menu bar and menus change at once.
+
+**Note:** When the settings portal does not supply a color scheme preference,
+Chromium derives `shouldUseDarkColors` and `prefers-color-scheme` from the GTK
+theme's colors, so forcing a variant can also change them. Set `themeSource`
+as well to pin the page's color scheme in that case.
+
 ### `nativeTheme.shouldUseHighContrastColors` _macOS_ _Windows_ _Readonly_
 
 A `boolean` for if the OS / Chromium currently has high-contrast mode enabled

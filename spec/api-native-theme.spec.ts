@@ -107,6 +107,56 @@ describe('nativeTheme module', () => {
     });
   });
 
+  ifdescribe(process.platform === 'linux')('nativeTheme.toolkitThemeSource', () => {
+    afterEach(async () => {
+      nativeTheme.toolkitThemeSource = 'system';
+      nativeTheme.themeSource = 'system';
+      await setTimeout(20);
+      await closeAllWindows();
+    });
+
+    it('is system by default', () => {
+      expect(nativeTheme.toolkitThemeSource).toBe('system');
+    });
+
+    it('can be set to dark, light and back to system', () => {
+      nativeTheme.toolkitThemeSource = 'dark';
+      expect(nativeTheme.toolkitThemeSource).toBe('dark');
+      nativeTheme.toolkitThemeSource = 'light';
+      expect(nativeTheme.toolkitThemeSource).toBe('light');
+      nativeTheme.toolkitThemeSource = 'system';
+      expect(nativeTheme.toolkitThemeSource).toBe('system');
+    });
+
+    it('rejects invalid values without changing the source', () => {
+      nativeTheme.toolkitThemeSource = 'dark';
+      for (const value of ['invalid', '', null, undefined, true, 1, {}]) {
+        expect(() => Reflect.set(nativeTheme, 'toolkitThemeSource', value)).toThrow();
+        expect(nativeTheme.toolkitThemeSource).toBe('dark');
+      }
+    });
+
+    for (const pageSource of ['light', 'dark'] as const) {
+      it(`preserves an explicit ${pageSource} page color scheme`, async () => {
+        // Explicit themeSource also isolates pages on systems without a portal.
+        // The GTK tests cover isolation with the portal's system preference.
+        nativeTheme.themeSource = pageSource;
+        const w = new BrowserWindow({ show: false });
+        await w.loadURL('about:blank');
+
+        for (const source of ['dark', 'light', 'system'] as const) {
+          nativeTheme.toolkitThemeSource = source;
+          await setTimeout(20);
+          expect(nativeTheme.themeSource).toBe(pageSource);
+          expect(nativeTheme.shouldUseDarkColors).toBe(pageSource === 'dark');
+          expect(await w.webContents.executeJavaScript('matchMedia("(prefers-color-scheme: dark)").matches')).toBe(
+            pageSource === 'dark'
+          );
+        }
+      });
+    }
+  });
+
   describe('nativeTheme.shouldUseInvertedColorScheme', () => {
     it('returns a boolean', () => {
       expect(nativeTheme.shouldUseInvertedColorScheme).toBeTypeOf('boolean');

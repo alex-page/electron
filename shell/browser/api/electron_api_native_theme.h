@@ -59,6 +59,8 @@ class NativeTheme final : public gin::Wrappable<NativeTheme>,
 #endif
   ThemeSource GetThemeSource() const;
 #if BUILDFLAG(IS_LINUX)
+  void SetToolkitThemeSource(ThemeSource source);
+  ThemeSource GetToolkitThemeSource() const;
   void UpdateGtkDarkThemeOverride();
   void ApplyPendingGtkDarkThemeOverride();
 #endif
@@ -83,6 +85,7 @@ class NativeTheme final : public gin::Wrappable<NativeTheme>,
       std::nullopt;
   ThemeSource theme_source_ = ThemeSource::kSystem;
 #if BUILDFLAG(IS_LINUX)
+  ThemeSource toolkit_theme_source_ = ThemeSource::kSystem;
   bool gtk_override_pending_ = false;
 #endif
   // What kSystem goes back to: dark under --force-dark-mode, otherwise unset.

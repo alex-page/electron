@@ -99,11 +99,24 @@ void NativeTheme::SetThemeSource(ThemeSource override) {
 }
 
 #if BUILDFLAG(IS_LINUX)
+void NativeTheme::SetToolkitThemeSource(ThemeSource source) {
+  toolkit_theme_source_ = source;
+  UpdateGtkDarkThemeOverride();
+}
+
+NativeTheme::ThemeSource NativeTheme::GetToolkitThemeSource() const {
+  return toolkit_theme_source_;
+}
+
 // The menu bar, menus and GTK dialogs take their colors from the GTK theme,
-// which the preferred color scheme override does not reach.
+// which the preferred color scheme override does not reach. A forced
+// toolkitThemeSource wins over themeSource for the GTK variant only.
 void NativeTheme::UpdateGtkDarkThemeOverride() {
+  const ThemeSource source = toolkit_theme_source_ != ThemeSource::kSystem
+                                 ? toolkit_theme_source_
+                                 : theme_source_;
   std::optional<bool> prefer_dark;
-  switch (theme_source_) {
+  switch (source) {
     case ThemeSource::kForcedDark:
       prefer_dark = true;
       break;
@@ -206,6 +219,10 @@ gin::ObjectTemplateBuilder NativeTheme::GetObjectTemplateBuilder(
       .SetProperty("shouldUseDarkColors", &NativeTheme::ShouldUseDarkColors)
       .SetProperty("themeSource", &NativeTheme::GetThemeSource,
                    &NativeTheme::SetThemeSource)
+#if BUILDFLAG(IS_LINUX)
+      .SetProperty("toolkitThemeSource", &NativeTheme::GetToolkitThemeSource,
+                   &NativeTheme::SetToolkitThemeSource)
+#endif
       .SetProperty("shouldUseHighContrastColors",
                    &NativeTheme::ShouldUseHighContrastColors)
       .SetProperty("shouldUseDarkColorsForSystemIntegratedUI",
